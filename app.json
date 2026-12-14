@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "true-sheet-shared-name-unregister",
+    "slug": "true-sheet-shared-name-unregister",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.truesheetsharedname"
+    },
+    "android": {
+      "predictiveBackGestureEnabled": false,
+      "package": "com.example.truesheetsharedname"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "true-sheet-shared-name-unregister",
+  "version": "1.0.0",
+  "license": "MIT",
+  "main": "index.ts",
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0 || >=26"
+  },
+  "dependencies": {
+    "@lodev09/react-native-true-sheet": "4.2.1",
+    "expo": "~58.1.2",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
+  },
+  "private": true
+}
