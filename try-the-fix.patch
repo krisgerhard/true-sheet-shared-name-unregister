@@ -1,74 +1,36 @@
 diff --git a/node_modules/@lodev09/react-native-true-sheet/lib/module/TrueSheet.js b/node_modules/@lodev09/react-native-true-sheet/lib/module/TrueSheet.js
 --- a/node_modules/@lodev09/react-native-true-sheet/lib/module/TrueSheet.js
 +++ b/node_modules/@lodev09/react-native-true-sheet/lib/module/TrueSheet.js
-@@ -257,9 +257,9 @@ export class TrueSheet extends PureComponent {
-       TrueSheet.instances[this.props.name] = this;
-     }
+@@ -259,7 +259,12 @@ export class TrueSheet extends PureComponent {
    }
--  unregisterInstance() {
--    if (this.props.name) {
--      delete TrueSheet.instances[this.props.name];
-+  unregisterInstance(name) {
-+    if (name && TrueSheet.instances[name] === this) {
-+      delete TrueSheet.instances[name];
+   unregisterInstance(name) {
+     if (name && TrueSheet.instances[name] === this) {
+-      delete TrueSheet.instances[name];
++      const successor = [...TrueSheet.mountedInstances].reverse().find(sheet => sheet.props.name === name);
++      if (successor) {
++        TrueSheet.instances[name] = successor;
++      } else {
++        delete TrueSheet.instances[name];
++      }
      }
    }
    onDetentChange(event) {
-@@ -476,7 +476,10 @@ export class TrueSheet extends PureComponent {
-     this.updateScrollableHandle();
-   }
-   componentDidUpdate(prevProps) {
--    this.registerInstance();
-+    if (prevProps.name !== this.props.name) {
-+      this.unregisterInstance(prevProps.name);
-+      this.registerInstance();
-+    }
-     this.updateScrollableHandle();
-     if (prevProps.lazy !== false && this.props.lazy === false && !this.state.shouldRenderNativeView) {
-       this.setState({
-@@ -502,7 +505,7 @@ export class TrueSheet extends PureComponent {
-   }
-   componentWillUnmount() {
-     TrueSheet.mountedInstances.delete(this);
--    this.unregisterInstance();
-+    this.unregisterInstance(this.props.name);
-     this.removeBackHandler();
-     // Don't leave a present waiting on the lazy mount hanging
-     this.presentationResolver?.(false);
 diff --git a/node_modules/@lodev09/react-native-true-sheet/src/TrueSheet.tsx b/node_modules/@lodev09/react-native-true-sheet/src/TrueSheet.tsx
 --- a/node_modules/@lodev09/react-native-true-sheet/src/TrueSheet.tsx
 +++ b/node_modules/@lodev09/react-native-true-sheet/src/TrueSheet.tsx
-@@ -362,9 +362,9 @@ export class TrueSheet
+@@ -364,7 +364,14 @@ export class TrueSheet
+ 
+   private unregisterInstance(name: string | undefined): void {
+     if (name && TrueSheet.instances[name] === this) {
+-      delete TrueSheet.instances[name];
++      const successor = [...TrueSheet.mountedInstances]
++        .reverse()
++        .find((sheet) => sheet.props.name === name);
++      if (successor) {
++        TrueSheet.instances[name] = successor;
++      } else {
++        delete TrueSheet.instances[name];
++      }
      }
    }
  
--  private unregisterInstance(): void {
--    if (this.props.name) {
--      delete TrueSheet.instances[this.props.name];
-+  private unregisterInstance(name: string | undefined): void {
-+    if (name && TrueSheet.instances[name] === this) {
-+      delete TrueSheet.instances[name];
-     }
-   }
- 
-@@ -606,7 +606,10 @@ export class TrueSheet
-   }
- 
-   componentDidUpdate(prevProps: TrueSheetProps): void {
--    this.registerInstance();
-+    if (prevProps.name !== this.props.name) {
-+      this.unregisterInstance(prevProps.name);
-+      this.registerInstance();
-+    }
-     this.updateScrollableHandle();
- 
-     if (
-@@ -638,7 +641,7 @@ export class TrueSheet
- 
-   componentWillUnmount(): void {
-     TrueSheet.mountedInstances.delete(this);
--    this.unregisterInstance();
-+    this.unregisterInstance(this.props.name);
-     this.removeBackHandler();
-     // Don't leave a present waiting on the lazy mount hanging
-     this.presentationResolver?.(false);

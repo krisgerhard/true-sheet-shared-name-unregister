@@ -1,11 +1,36 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Button, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Button, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
+import { useFonts } from 'expo-font';
+import {
+  Inter_100Thin,
+  Inter_200ExtraLight,
+  Inter_300Light,
+  Inter_400Regular,
+  Inter_400Regular_Italic,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_700Bold_Italic,
+  Inter_800ExtraBold,
+} from '@expo-google-fonts/inter';
 
-const SHARED = 'shared-sheet';
 const APP = 'app-sheet';
+const LOAD_FONTS = true;
+const FONTS = {
+  Inter_100Thin,
+  Inter_200ExtraLight,
+  Inter_300Light,
+  Inter_400Regular,
+  Inter_400Regular_Italic,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_700Bold_Italic,
+  Inter_800ExtraBold,
+};
 
-// The log lives outside React state: a re-render of a mounted sheet registers it again and hides the bug.
+// The log lives outside React state, so logging never re-renders a mounted sheet.
 let copies = 0;
 let state = { result: '-', lines: [] as string[] };
 const listeners = new Set<() => void>();
@@ -49,17 +74,6 @@ function NamedSheet({ name, label }: { name: string; label: string }) {
   );
 }
 
-function Toggle({ id, label }: { id: string; label: string }) {
-  const [mounted, setMounted] = useState(false);
-  return (
-    <View style={styles.row}>
-      <Text>{label}</Text>
-      <Switch testID={`mount-${id}`} value={mounted} onValueChange={setMounted} />
-      {mounted && <NamedSheet name={SHARED} label={label} />}
-    </View>
-  );
-}
-
 function Log() {
   const { result, lines } = useSyncExternalStore(subscribe, () => state);
   return (
@@ -78,22 +92,39 @@ function Log() {
 
 export default function App() {
   const [copy] = useState(() => ++copies);
+  const [started, setStarted] = useState(false);
+
+  useEffect(() => {
+    record(`App copy #${copy} started`);
+    const timer = setTimeout(() => {
+      record(`App copy #${copy} timer fired`);
+      setStarted(true);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      record(`App copy #${copy} unmounted`);
+    };
+  }, [copy]);
+
+  return started ? <Screen copy={copy} /> : null;
+}
+
+function Screen({ copy }: { copy: number }) {
+  const [fontsLoaded] = useFonts(LOAD_FONTS ? FONTS : {});
+
+  useEffect(() => {
+    if (LOAD_FONTS && fontsLoaded) record(`App copy #${copy} fonts loaded`);
+  }, [copy, fontsLoaded]);
+
+  if (LOAD_FONTS && !fontsLoaded) return null;
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
-      <Text style={styles.title}>Sheets with the same name</Text>
+      <Text style={styles.title}>One named sheet per root</Text>
       <Text testID="copy" style={styles.status}>
         App copy #{copy}
       </Text>
-
-      <Text style={styles.heading}>Same order in one root: switch A on, then B, then A off</Text>
-      <Toggle id="a" label="Sheet A" />
-      <Toggle id="b" label="Sheet B" />
-      <Button testID="present-shared" title={`present('${SHARED}')`} onPress={() => present(SHARED)} />
-
-      <Text style={styles.heading}>Android task relaunch (one named sheet per root), then present</Text>
       <Button testID="present-app" title={`present('${APP}')`} onPress={() => present(APP)} />
-
       <Log />
       <NamedSheet name={APP} label={`App copy #${copy}'s sheet`} />
     </ScrollView>
@@ -103,9 +134,7 @@ export default function App() {
 const styles = StyleSheet.create({
   screen: { padding: 16, paddingTop: 72, gap: 8, backgroundColor: '#fff' },
   title: { fontSize: 17, fontWeight: '600' },
-  heading: { fontSize: 15, fontWeight: '600', marginTop: 12 },
   status: { fontSize: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   log: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 12 },
   sheet: { padding: 24, gap: 12 },
   sheetText: { fontSize: 16 },

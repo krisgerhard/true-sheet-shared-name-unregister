@@ -12,6 +12,9 @@
     "android": {
       "predictiveBackGestureEnabled": false,
       "package": "com.example.truesheetsharedname"
-    }
+    },
+    "plugins": [
+      "expo-font"
+    ]
   }
 }
